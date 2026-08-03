@@ -1,0 +1,109 @@
+{
+	email manaevams@gmail.com
+}
+
+supabase.altairflow.ru {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8000
+}
+
+n8n.altairflow.ru {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:5678
+}
+
+site.altairflow.ru {
+	encode zstd gzip
+
+	@calendar_mini_app path /mini-app /mini-app/* /api/v1/*
+	handle @calendar_mini_app {
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org; base-uri 'self'; form-action 'self'"
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			X-Content-Type-Options "nosniff"
+			-Server
+		}
+
+		reverse_proxy 127.0.0.1:3100
+	}
+
+	handle {
+		root * /opt/stack/site/public
+
+		header {
+			Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "SAMEORIGIN"
+			-Server
+		}
+
+		file_server
+	}
+}
+
+calc.altairflow.ru {
+	root * /opt/stack/calc/public
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src https://www.cbr-xml-daily.ru; img-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	file_server
+}
+
+checking.altairflow.ru {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8765
+
+	header {
+		Content-Security-Policy "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+}
+
+mcp.altairflow.ru {
+	encode zstd gzip
+
+	handle /dental/* {
+		reverse_proxy 127.0.0.1:8767 {
+			flush_interval -1
+			transport http {
+				read_timeout 5m
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8766 {
+			flush_interval -1
+			transport http {
+				read_timeout 5m
+			}
+		}
+	}
+
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}

@@ -76,6 +76,14 @@ pnpm mini-app:dev --host 127.0.0.1
 
 Production-сборка Mini App создаётся вместе с сервером командой `pnpm build` и отдаётся приложением по пути `/mini-app/`. После публикации HTTPS-адрес вида `https://example.ru/mini-app/` нужно указать в BotFather: **Bot Settings → Menu Button → Configure menu button**. Telegram передаёт подписанные данные пользователя, которые сервер проверяет перед каждым API-запросом.
 
+### Опубликованная учебная версия
+
+- Mini App: `https://site.altairflow.ru/mini-app/`;
+- Telegram-бот: `https://t.me/testcalendar626_bot`;
+- запуск внутри Telegram: открыть бота и нажать кнопку **«Записаться»** рядом с полем сообщения.
+
+При прямом открытии Mini App вне Telegram сервер ожидаемо не авторизует пользователя: подписанный `initData` передаётся только Telegram-клиентом.
+
 ## Команды проекта
 
 | Команда | Назначение |
