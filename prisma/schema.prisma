@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum RequestStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  SLOT_CONFLICT
+  RESCHEDULED
+}
+
+enum AuditLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+model User {
+  id             String           @id @default(cuid())
+  telegramId     String           @unique
+  username       String?
+  firstName      String?
+  lastName       String?
+  lastEmail      String?
+  createdAt      DateTime         @default(now())
+  lastActivityAt DateTime         @default(now())
+  requests       MeetingRequest[]
+  blacklistEntry BlacklistEntry?
+
+  @@index([lastActivityAt])
+}
+
+model MeetingRequest {
+  id                  Int              @id @default(autoincrement())
+  userId              String
+  user                User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  status              RequestStatus    @default(DRAFT)
+  startsAt            DateTime
+  endsAt              DateTime
+  timeZone            String
+  durationMinutes     Int
+  subject             String
+  description         String?
+  guestEmail          String
+  expiresAt           DateTime?
+  statusChangedAt     DateTime         @default(now())
+  rejectionReason     String?
+  googleEventId       String?          @unique
+  googleMeetUrl       String?
+  clientActionId      String?
+  reservationActive   Boolean          @default(false)
+  rescheduledFromId   Int?             @unique
+  rescheduledFrom     MeetingRequest?  @relation("RequestReschedule", fields: [rescheduledFromId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  rescheduledTo       MeetingRequest?  @relation("RequestReschedule")
+  auditLogs           AuditLog[]
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([reservationActive, startsAt, endsAt])
+  @@index([userId, createdAt])
+  @@unique([userId, clientActionId])
+}
+
+model ScheduleSettings {
+  id                    Int      @id @default(1)
+  timeZone              String   @default("Asia/Yekaterinburg")
+  workDays              Json     @default("[1,2,3,4,5]")
+  workStartMinute       Int      @default(600)
+  workEndMinute         Int      @default(1080)
+  minimumLeadMinutes    Int      @default(120)
+  bufferBeforeMinutes   Int      @default(0)
+  bufferAfterMinutes    Int      @default(0)
+  dailyMeetingLimit     Int      @default(4)
+  bookingHorizonDays    Int      @default(30)
+  approvalTtlHours      Int      @default(48)
+  slotStepMinutes       Int      @default(30)
+  updatedAt             DateTime @updatedAt
+}
+
+model ScheduleException {
+  id             Int      @id @default(autoincrement())
+  localDate      String
+  isUnavailable  Boolean  @default(false)
+  startMinute    Int?
+  endMinute      Int?
+  comment        String?
+  createdAt      DateTime @default(now())
+
+  @@index([localDate])
+}
+
+model BlacklistEntry {
+  id          Int       @id @default(autoincrement())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  reason      String?
+  blockedAt   DateTime  @default(now())
+  unblockedAt DateTime?
+
+  @@index([unblockedAt])
+}
+
+model AuditLog {
+  id               Int             @id @default(autoincrement())
+  occurredAt       DateTime        @default(now())
+  level            AuditLevel      @default(INFO)
+  actionType       String
+  requestId        Int?
+  request          MeetingRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  correlationId    String?
+  result           String
+  safeErrorCode    String?
+  safeErrorMessage String?
+
+  @@index([occurredAt])
+  @@index([actionType, occurredAt])
+  @@index([requestId, occurredAt])
+}
